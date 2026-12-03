@@ -91,17 +91,6 @@
       "resizable": false,
       "children": [
         {
-          "id": "tabs",
-          "type": "block",
-          "size": {
-            "px": 42
-          },
-          "window_drag": true,
-          "content": {
-            "mod": "agent-usage-tabs"
-          }
-        },
-        {
           "id": "work-body",
           "type": "row",
           "padding": 8,
@@ -177,6 +166,17 @@
               ]
             }
           ]
+        },
+        {
+          "id": "tabs",
+          "type": "block",
+          "size": {
+            "px": 42
+          },
+          "window_drag": true,
+          "content": {
+            "mod": "agent-usage-tabs"
+          }
         },
         {
           "id": "status",
