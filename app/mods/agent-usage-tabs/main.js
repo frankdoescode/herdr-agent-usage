@@ -6,7 +6,8 @@ import { openPanes, toastNotifications } from "./model.js";
 
 // Agent Usage: this clone of the shipped `tabs` mod adds a Usage button for
 // the `usage` child of the panel-body stack (mods/agent-usage), the
-// `open-usage` command the usage toasts run to open that panel, and the
+// `open-usage` command the usage toasts run to open that panel, the
+// `toggle-usage` command, and the
 // notify --json poll (this bar is always shown; the Usage panel is not).
 //
 // Vendored: adapted from the `tabs` mod herdr-app 0.1.12 ships (the Usage
@@ -19,6 +20,11 @@ const TOAST_MS = 15000;
 // Show one child of the side panel's stack (the panel itself may be hidden).
 const showPanel = (child) => { run("layout.select", { stack: "panel-body", child }); run("layout.show", { id: "panel" }); };
 const openUsage = () => showPanel(USAGE);
+const toggleUsage = () => {
+  const panel = find(layout(), "panel"), body = find(layout(), "panel-body");
+  if (panel && !panel.hidden && body?.active === USAGE) run("layout.hide", { id: "panel" });
+  else openUsage();
+};
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -31,7 +37,13 @@ function find(node, id) {
 
 export default class Tabs extends View {
   init(_props, cx) {
-    cx.spawn(async () => { for (;;) { if (await nextCommand() === "open-usage") openUsage(); } });
+    cx.spawn(async () => {
+      for (;;) {
+        const command = await nextCommand();
+        if (command === "open-usage") openUsage();
+        else if (command === "toggle-usage") toggleUsage();
+      }
+    });
     this.pressed = null;
     this.panels = JSON.parse(localStorage.getItem("panels") ?? "{}");
     this.toastBusy = false;
