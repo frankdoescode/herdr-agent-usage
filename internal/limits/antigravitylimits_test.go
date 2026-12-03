@@ -100,8 +100,8 @@ func TestCollectAntigravityLimits_StaleSnapshotYieldsNone(t *testing.T) {
 	}
 }
 
-// A missing gemini-weekly bucket (a plan without a native quota, for
-// example) must not synthesize a fake window.
+// A snapshot that only has the third-party week shows that bucket and
+// does not invent a Gemini window beside it.
 func TestCollectAntigravityLimits_MissingBucketLeavesWindowNil(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "sessions")
 	if err := antigravity.WriteSnapshot(dir, antigravity.Snapshot{
@@ -112,10 +112,49 @@ func TestCollectAntigravityLimits_MissingBucketLeavesWindowNil(t *testing.T) {
 		t.Fatalf("seed: %v", err)
 	}
 	got := CollectAntigravityLimits(1000, CollectAntigravityLimitsOptions{SessionsDir: dir})
-	if got.Primary != nil {
-		t.Fatalf("Primary = %+v, want nil when gemini-weekly is absent", got.Primary)
+	if got.Primary == nil || got.Primary.Tag != "3p 7d" {
+		t.Fatalf("Primary = %+v, want the present 3p-weekly bucket", got.Primary)
 	}
-	if got.Secondary == nil {
-		t.Fatal("Secondary = nil, want the present 3p-weekly bucket")
+	if got.Secondary != nil {
+		t.Fatalf("Secondary = %+v, want nil", got.Secondary)
+	}
+}
+
+func TestCollectAntigravityLimits_IncludesFiveHourQuotas(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "sessions")
+	if err := antigravity.WriteSnapshot(dir, antigravity.Snapshot{
+		SessionID: "a",
+		Quota: map[string]antigravity.QuotaWindow{
+			"gemini-5h":     {RemainingFraction: 0.5, ResetTime: "2026-12-03T02:13:24Z"},
+			"gemini-weekly": {RemainingFraction: 0.75, ResetTime: "2026-12-09T21:13:24Z"},
+			"3p-5h":         {RemainingFraction: 1, ResetTime: "1970-01-01T00:00:00Z"},
+			"3p-weekly":     {RemainingFraction: 0.2, ResetTime: "1970-01-01T00:00:00Z"},
+		},
+		UpdatedAtMs: 1000,
+	}); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	got := CollectAntigravityLimits(1000, CollectAntigravityLimitsOptions{SessionsDir: dir})
+	want := []struct {
+		window *LimitWindow
+		tag    string
+		used   float64
+		reset  bool
+	}{
+		{got.Primary, "Gem 5h", 50, true},
+		{got.Secondary, "Gem 7d", 25, true},
+		{got.Tertiary, "3p 5h", 0, false},
+		{got.Extra[0], "3p 7d", 80, false},
+	}
+	if len(got.Extra) != 1 {
+		t.Fatalf("Extra = %+v", got.Extra)
+	}
+	for _, w := range want {
+		if w.window == nil || w.window.Tag != w.tag || w.window.UsedPercentage != w.used {
+			t.Fatalf("%s = %+v", w.tag, w.window)
+		}
+		if w.reset != (w.window.ResetsAt != nil) {
+			t.Fatalf("%s reset = %v", w.tag, w.window.ResetsAt)
+		}
 	}
 }

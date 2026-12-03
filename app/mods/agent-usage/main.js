@@ -271,7 +271,7 @@ export default class AgentUsage extends View {
     for (const w of p.windows) {
       const band = bands[w.band] ?? t.muted;
       rows.push(h_flex().h(22).gap(8).items_center().when(stale, (el) => el.opacity(0.45))
-        .child(div().w(24).flex_none().font_family(monoFont()).text_size(11.5).text_color(t.muted).child(w.tag))
+        .child(div().w(52).flex_none().font_family(monoFont()).text_size(11.5).text_color(t.muted).child(w.tag))
         .child(div().flex_1().min_w(0).h(6).rounded(3).bg(band + "26")
           .child(div().h_full().rounded(3).bg(band).w(fillWidth(w))))
         .child(div().w(62).flex_none().text_right().text_size(12).text_color(band).child(`${w.displayPercent}% ${word}`))

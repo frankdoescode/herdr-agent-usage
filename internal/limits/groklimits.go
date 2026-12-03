@@ -163,6 +163,9 @@ type CollectGrokLimitsOptions struct {
 	// TryBillingRPC replaces the agent stdio x.ai/billing probe. When set, no grok
 	// process is launched, and a nil answer is reported as a failed probe.
 	TryBillingRPC func(nowMs int64, email *string) *ProviderLimits
+	// FetchUsageReport replaces `grok usage --json`. When set, that command is
+	// not launched. A nil answer falls through to the billing probe.
+	FetchUsageReport func(nowMs int64, email *string) *ProviderLimits
 }
 
 // grokRPCEnv opts in to the agent stdio billing probe. Only the exact value
@@ -350,6 +353,19 @@ func CollectGrokLimits(nowMs int64, opts CollectGrokLimitsOptions) ProviderLimit
 				Source: "grok.com GetGrokCreditsConfig", FetchedAtMs: nowMs, Note: note,
 			}
 		}
+	}
+
+	var reported *ProviderLimits
+	if opts.FetchUsageReport != nil {
+		reported = opts.FetchUsageReport(nowMs, auth.Email)
+	} else {
+		reported = TryGrokUsageCLI(nowMs, auth.Email)
+	}
+	if reported != nil {
+		if reported.PlanType == nil {
+			reported.PlanType = plan
+		}
+		return *reported
 	}
 
 	// An injected probe replaces the real launch entirely, so its nil answer has

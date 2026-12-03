@@ -69,6 +69,9 @@ func grokRPCOptions(t *testing.T, authJSON string) CollectGrokLimitsOptions {
 		AuthPath:        path,
 		FetchPlanTier:   func(string) *string { return &tier },
 		FetchWebBilling: func(string) *LimitWindow { return nil },
+		FetchUsageReport: func(int64, *string) *ProviderLimits {
+			return nil
+		},
 	}
 }
 

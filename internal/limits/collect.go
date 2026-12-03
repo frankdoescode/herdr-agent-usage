@@ -349,11 +349,14 @@ func expireElapsedWindows(p ProviderLimits, nowMs int64) ProviderLimits {
 		if resetMs := *w.ResetsAt * 1000; resetMs > nowMs || p.FetchedAtMs >= resetMs {
 			return w
 		}
-		return &LimitWindow{UsedPercentage: 0, WindowMinutes: w.WindowMinutes}
+		return &LimitWindow{UsedPercentage: 0, WindowMinutes: w.WindowMinutes, Tag: w.Tag}
 	}
 	p.Primary = expire(p.Primary)
 	p.Secondary = expire(p.Secondary)
 	p.Tertiary = expire(p.Tertiary)
+	for i, w := range p.Extra {
+		p.Extra[i] = expire(w)
+	}
 	return p
 }
 

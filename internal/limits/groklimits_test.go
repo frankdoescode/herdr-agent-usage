@@ -130,6 +130,9 @@ func (d grokDeadEnd) options(t *testing.T) CollectGrokLimitsOptions {
 		},
 		FetchWebBilling: func(string) *LimitWindow { return nil },
 		TryBillingRPC:   func(int64, *string) *ProviderLimits { return nil },
+		FetchUsageReport: func(int64, *string) *ProviderLimits {
+			return nil
+		},
 	}
 }
 

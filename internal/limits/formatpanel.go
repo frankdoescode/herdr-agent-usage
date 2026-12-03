@@ -82,6 +82,9 @@ func formatResetIn(ms int64) string {
 }
 
 func windowTag(w *LimitWindow, fallback string) string {
+	if w != nil && w.Tag != "" {
+		return w.Tag
+	}
 	if w == nil || w.WindowMinutes == nil {
 		return fallback
 	}
@@ -404,6 +407,11 @@ func richBlock(p ProviderLimits, layout PanelLayout, withExtras bool, nowMs int6
 		if p.Tertiary != nil {
 			pushWindow(p.Tertiary, tertiaryTag)
 		}
+		for _, w := range p.Extra {
+			if w != nil {
+				pushWindow(w, windowTag(w, ""))
+			}
+		}
 	}
 	if withExtras && p.PaneActivity != nil {
 		if paneLine := paneActivityLine(*p.PaneActivity, layout); paneLine != "" {
@@ -429,6 +437,11 @@ func compactLine(p ProviderLimits, layout PanelLayout) string {
 	}
 	if p.Tertiary != nil {
 		windows = append(windows, inlineWindow(p.Tertiary, windowTag(p.Tertiary, "30d"), layout))
+	}
+	for _, w := range p.Extra {
+		if w != nil {
+			windows = append(windows, inlineWindow(w, windowTag(w, ""), layout))
+		}
 	}
 
 	line := name
