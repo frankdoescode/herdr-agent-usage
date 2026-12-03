@@ -152,7 +152,13 @@ export function errorText(message, binary, homeDir) {
 // the last collect report (it maps a provider to its family icon).
 export function toastNotifications(toasts, report, openCommand) {
   const families = new Map((report?.providers ?? []).map((p) => [p.providerId, p.family]));
-  return (toasts ?? []).filter((toast) => families.get(toast.providerId) !== "opencode").map((toast) => ({
+  // The tabs poll calls this without a collect report, so the provider id is
+  // the only name available then.
+  const openCode = (toast) => {
+    const name = families.get(toast.providerId) ?? toast.providerId ?? "";
+    return name === "opencode" || String(name).startsWith("opencode-");
+  };
+  return (toasts ?? []).filter((toast) => !openCode(toast)).map((toast) => ({
     title: toast.title,
     body: toast.body,
     level: toast.level,
