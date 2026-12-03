@@ -135,23 +135,27 @@ func TestCollectAntigravityLimits_IncludesFiveHourQuotas(t *testing.T) {
 		t.Fatalf("seed: %v", err)
 	}
 	got := CollectAntigravityLimits(1000, CollectAntigravityLimitsOptions{SessionsDir: dir})
-	want := []struct {
-		window *LimitWindow
-		tag    string
-		used   float64
-		reset  bool
-	}{
-		{got.Primary, "Gem 5h", 50, true},
-		{got.Secondary, "Gem 7d", 25, true},
-		{got.Tertiary, "3p 5h", 0, false},
-		{got.Extra[0], "3p 7d", 80, false},
-	}
 	if len(got.Extra) != 1 {
 		t.Fatalf("Extra = %+v", got.Extra)
+	}
+	want := []struct {
+		window  *LimitWindow
+		tag     string
+		used    float64
+		reset   bool
+		minutes int
+	}{
+		{got.Primary, "Gem 5h", 50, true, 300},
+		{got.Secondary, "Gem 7d", 25, true, 10080},
+		{got.Tertiary, "3p 5h", 0, false, 300},
+		{got.Extra[0], "3p 7d", 80, false, 10080},
 	}
 	for _, w := range want {
 		if w.window == nil || w.window.Tag != w.tag || w.window.UsedPercentage != w.used {
 			t.Fatalf("%s = %+v", w.tag, w.window)
+		}
+		if w.window.WindowMinutes == nil || *w.window.WindowMinutes != w.minutes {
+			t.Fatalf("%s minutes = %v", w.tag, w.window.WindowMinutes)
 		}
 		if w.reset != (w.window.ResetsAt != nil) {
 			t.Fatalf("%s reset = %v", w.tag, w.window.ResetsAt)

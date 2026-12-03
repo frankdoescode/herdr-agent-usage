@@ -152,7 +152,7 @@ export function errorText(message, binary, homeDir) {
 // the last collect report (it maps a provider to its family icon).
 export function toastNotifications(toasts, report, openCommand) {
   const families = new Map((report?.providers ?? []).map((p) => [p.providerId, p.family]));
-  return (toasts ?? []).map((toast) => ({
+  return (toasts ?? []).filter((toast) => families.get(toast.providerId) !== "opencode").map((toast) => ({
     title: toast.title,
     body: toast.body,
     level: toast.level,

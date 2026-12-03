@@ -354,8 +354,12 @@ func expireElapsedWindows(p ProviderLimits, nowMs int64) ProviderLimits {
 	p.Primary = expire(p.Primary)
 	p.Secondary = expire(p.Secondary)
 	p.Tertiary = expire(p.Tertiary)
-	for i, w := range p.Extra {
-		p.Extra[i] = expire(w)
+	if len(p.Extra) > 0 {
+		extra := make([]*LimitWindow, len(p.Extra))
+		for i, w := range p.Extra {
+			extra[i] = expire(w)
+		}
+		p.Extra = extra
 	}
 	return p
 }

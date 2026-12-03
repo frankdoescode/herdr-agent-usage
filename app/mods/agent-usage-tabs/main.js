@@ -51,7 +51,8 @@ export default class Tabs extends View {
       `HERDR_PLUGIN_CONFIG_DIR=${this.paths.configDir}`,
       "USAGEBAR_DISABLE_BROWSER_COOKIES=1",
       "USAGEBAR_ENABLE_GROK_RPC=1",
-      `${home()}/.local/bin/usagebar-herdr`,
+      `GROK_BIN=${home()}/.local/bin/grok`,
+      this.paths.binary,
       ...args,
     ]);
   }

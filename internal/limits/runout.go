@@ -16,7 +16,10 @@
  */
 package limits
 
-import "math"
+import (
+	"math"
+	"strconv"
+)
 
 // RunOutOptions bundles history + rate options for EnrichRunOut.
 type RunOutOptions struct {
@@ -48,6 +51,15 @@ const (
 
 func keyFor(providerID string, kind windowKind) string {
 	return providerID + ":" + string(kind)
+}
+
+// sampleKey keeps a tagged window's pace on that quota. Antigravity compacts
+// missing buckets, so a positional slot can name a different quota next time.
+func sampleKey(providerID string, kind windowKind, w *LimitWindow) string {
+	if w != nil && w.Tag != "" {
+		return providerID + ":" + w.Tag
+	}
+	return keyFor(providerID, kind)
 }
 
 // ElapsedAverageRatePerMin is the long-window pace (%/min): used% divided by
@@ -118,7 +130,7 @@ func EnrichRunOut(
 		if isLong {
 			rate = ElapsedAverageRatePerMin(*w, nowMs, LongWindowMinElapsedMin)
 		} else {
-			key := keyFor(providerID, kind)
+			key := sampleKey(providerID, kind, w)
 			history = RecordSample(history, key, UsageSample{T: nowMs, Used: w.UsedPercentage}, opts.History)
 			rate = RecentRatePerMin(history[key], nowMs, opts.Rate)
 		}
@@ -137,6 +149,13 @@ func EnrichRunOut(
 		next.Primary = withRunOut(p.ProviderID, kindPrimary, p.Primary)
 		next.Secondary = withRunOut(p.ProviderID, kindSecondary, p.Secondary)
 		next.Tertiary = withRunOut(p.ProviderID, kindTertiary, p.Tertiary)
+		if len(p.Extra) > 0 {
+			extra := make([]*LimitWindow, len(p.Extra))
+			for j, w := range p.Extra {
+				extra[j] = withRunOut(p.ProviderID, windowKind("extra-"+strconv.Itoa(j)), w)
+			}
+			next.Extra = extra
+		}
 		nextProviders[i] = next
 	}
 

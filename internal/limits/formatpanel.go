@@ -148,15 +148,19 @@ func padEnd(s string, n int) string {
 	return s
 }
 
-func windowLine(w *LimitWindow, tag string, layout PanelLayout, nowMs int64) string {
-	tagCol := padEnd(tag, 3)
+func windowLine(w *LimitWindow, tag string, tagWidth int, layout PanelLayout, nowMs int64) string {
+	if tagWidth < 3 {
+		tagWidth = 3
+	}
+	tagCol := padEnd(tag, tagWidth)
+	columns := layout.Columns - (tagWidth - 3)
 	if w == nil {
-		track := bar.Dim(strings.Repeat("░", barWidth(layout.Columns)), layout.Color)
+		track := bar.Dim(strings.Repeat("░", barWidth(columns)), layout.Color)
 		return "  " + tagCol + "  " + track + "   " + bar.Dim("—", layout.Color)
 	}
 	rem := remainingOf(w.UsedPercentage)
 	tone := bar.ToneForRemaining(float64(rem))
-	barStr := bar.Colorize(bar.RenderBar(layout.LimitPercent.BarFill(rem), barWidth(layout.Columns)), tone, layout.Color)
+	barStr := bar.Colorize(bar.RenderBar(layout.LimitPercent.BarFill(rem), barWidth(columns)), tone, layout.Color)
 	word := "left"
 	if layout.LimitPercent.Used() {
 		word = "used"
@@ -386,14 +390,38 @@ func richBlock(p ProviderLimits, layout PanelLayout, withExtras bool, nowMs int6
 	secondaryTag := windowTag(p.Secondary, "7d")
 	tertiaryTag := windowTag(p.Tertiary, "30d")
 
+	hasAny := p.HasWindows()
+	tagWidth := 3
+	wider := func(tag string) {
+		if n := utf8.RuneCountInString(tag); n > tagWidth {
+			tagWidth = n
+		}
+	}
+	if !hasAny {
+		wider(primaryTag)
+		wider(secondaryTag)
+	} else {
+		if p.Primary != nil {
+			wider(primaryTag)
+		}
+		if p.Secondary != nil {
+			wider(secondaryTag)
+		}
+		if p.Tertiary != nil {
+			wider(tertiaryTag)
+		}
+		for _, w := range p.Extra {
+			if w != nil {
+				wider(windowTag(w, ""))
+			}
+		}
+	}
 	pushWindow := func(w *LimitWindow, tag string) {
-		lines = append(lines, windowLine(w, tag, layout, nowMs))
+		lines = append(lines, windowLine(w, tag, tagWidth, layout, nowMs))
 		if warn := runOutLine(w, layout); warn != "" {
 			lines = append(lines, warn)
 		}
 	}
-
-	hasAny := p.Primary != nil || p.Secondary != nil || p.Tertiary != nil
 	if !hasAny {
 		pushWindow(nil, primaryTag)
 		pushWindow(nil, secondaryTag)

@@ -190,4 +190,8 @@ test("toastNotifications maps toasts to notify arguments with the family icon", 
   assert.equal(out[1].icon, undefined);
   assert.equal(toastNotifications(toasts, report, "custom.open")[0].action.name, "custom.open");
   assert.deepEqual(toastNotifications(undefined, report), []);
+  assert.deepEqual(toastNotifications(
+    [{ providerId: "opencode", title: "x", body: "y", level: "info" }],
+    { providers: [{ providerId: "opencode", family: "opencode" }] },
+  ), []);
 });

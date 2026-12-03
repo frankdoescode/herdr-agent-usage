@@ -134,7 +134,15 @@ var AllStatuses = []Status{StatusOK, StatusStale, StatusNeedsLogin, StatusNoData
 
 // HasWindows reports whether any limit window is present.
 func (p ProviderLimits) HasWindows() bool {
-	return p.Primary != nil || p.Secondary != nil || p.Tertiary != nil || len(p.Extra) > 0
+	if p.Primary != nil || p.Secondary != nil || p.Tertiary != nil {
+		return true
+	}
+	for _, w := range p.Extra {
+		if w != nil {
+			return true
+		}
+	}
+	return false
 }
 
 // Status derives the entry's health from the structured fields adapters set
