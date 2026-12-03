@@ -59,7 +59,8 @@ export function openPanes(agents, panes) {
 // listed folds into that row), grouped by family when 2+ share it.
 export function groupAccounts(report) {
   // Providers with nothing on this machine (usagebar's inUse) never show.
-  const providers = (report?.providers ?? []).filter((p) => p.inUse !== false);
+  // OpenCode stays off this panel: prepaid credits are not a quota window.
+  const providers = (report?.providers ?? []).filter((p) => p.inUse !== false && p.family !== "opencode");
   const alsoIn = new Map();
   for (const p of providers) {
     if (!p.sameAccountAs) continue;

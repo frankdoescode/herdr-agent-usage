@@ -71,7 +71,13 @@ export default class AgentUsage extends View {
   }
 
   usagebar(args) {
-    return exec("/usr/bin/env", [`HERDR_PLUGIN_CONFIG_DIR=${this.paths.configDir}`, this.paths.binary, ...args]);
+    return exec("/usr/bin/env", [
+      `HERDR_PLUGIN_CONFIG_DIR=${this.paths.configDir}`,
+      "USAGEBAR_DISABLE_BROWSER_COOKIES=1",
+      "USAGEBAR_ENABLE_GROK_RPC=1",
+      `${home()}/.local/bin/usagebar-herdr`,
+      ...args,
+    ]);
   }
 
   // A filter change invalidates a collect. A slow same-selection refresh still

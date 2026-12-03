@@ -47,7 +47,13 @@ export default class Tabs extends View {
   }
 
   usagebar(args) {
-    return exec("/usr/bin/env", [`HERDR_PLUGIN_CONFIG_DIR=${this.paths.configDir}`, this.paths.binary, ...args]);
+    return exec("/usr/bin/env", [
+      `HERDR_PLUGIN_CONFIG_DIR=${this.paths.configDir}`,
+      "USAGEBAR_DISABLE_BROWSER_COOKIES=1",
+      "USAGEBAR_ENABLE_GROK_RPC=1",
+      `${home()}/.local/bin/usagebar-herdr`,
+      ...args,
+    ]);
   }
 
   // Single-flight: a tick during an in-flight notify waits for the next one.
